@@ -1,0 +1,1 @@
+curl -H "X-Annotation-Name: dev.kimfri.Statistics" http://localhost:8080/
