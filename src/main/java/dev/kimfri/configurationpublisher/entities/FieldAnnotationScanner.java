@@ -20,6 +20,9 @@ import java.util.jar.JarFile;
 @Component
 public class FieldAnnotationScanner {
 
+  private static final String DOT_CLASS = ".class";
+  private static final String DOT_JAR = ".jar";
+
   public List<AnnotationResult> scan(
       Class<? extends Annotation> annotationClass,
       String basePackage) throws Exception {
@@ -31,7 +34,7 @@ public class FieldAnnotationScanner {
     for (URL url : collectUrls(loader)) {
       String urlStr = url.toString();
 
-      if (urlStr.endsWith(".jar")) {
+      if (urlStr.endsWith(DOT_JAR)) {
         scanJar(url, packagePath, annotationClass, loader, results);
       } else {
         File directory = new File(url.toURI());
@@ -45,7 +48,6 @@ public class FieldAnnotationScanner {
         }
       }
     }
-
     return results;
   }
 
@@ -54,8 +56,8 @@ public class FieldAnnotationScanner {
     ClassLoader current = loader;
 
     while (current != null) {
-      if (current instanceof URLClassLoader) {
-        urls.addAll(Arrays.asList(((URLClassLoader) current).getURLs()));
+      if (current instanceof URLClassLoader urlClassLoader) {
+        urls.addAll(Arrays.asList(urlClassLoader.getURLs()));
       }
       current = current.getParent();
     }
@@ -65,7 +67,8 @@ public class FieldAnnotationScanner {
       for (String entry : System.getProperty("java.class.path", "").split(File.pathSeparator)) {
         try {
           urls.add(new File(entry).toURI().toURL());
-        } catch (Exception ignored) {
+        } catch (Exception _) {
+          // ignore
         }
       }
     }
@@ -86,15 +89,16 @@ public class FieldAnnotationScanner {
         JarEntry entry = entries.nextElement();
         String name = entry.getName();
 
-        if (name.endsWith(".class")
+        if (name.endsWith(DOT_CLASS)
             && !name.contains("$")
             && (packagePath.isEmpty() || name.startsWith(packagePath))) {
 
-          String className = name.replace('/', '.').replace(".class", "");
+          String className = name.replace('/', '.').replace(DOT_CLASS, "");
           processClass(className, annotationClass, loader, results);
         }
       }
-    } catch (Exception ignored) {
+    } catch (Exception _) {
+      // ignored
     }
   }
 
@@ -103,10 +107,7 @@ public class FieldAnnotationScanner {
                             ClassLoader loader,
                             List<AnnotationResult> results) {
     try {
-      Class<?> clazz = Class.forName(className, false, loader);
-
-      // Traversera hela klasshierarkin för att få med ärvda fält
-      Class<?> current = clazz;
+      Class<?> current = Class.forName(className, false, loader);
       while (current != null && current != Object.class) {
         for (Field field : current.getDeclaredFields()) {
           Annotation annotation = field.getAnnotation(annotationClass);
@@ -119,7 +120,8 @@ public class FieldAnnotationScanner {
         current = current.getSuperclass();
       }
 
-    } catch (ClassNotFoundException | NoClassDefFoundError | UnsupportedClassVersionError ignored) {
+    } catch (ClassNotFoundException | NoClassDefFoundError | UnsupportedClassVersionError _) {
+      // ignored
     }
   }
 
@@ -129,10 +131,11 @@ public class FieldAnnotationScanner {
       Method descMethod = annotationClass.getMethod("description");
       Object value = descMethod.invoke(annotation);
 
-      if (value instanceof String[]) return Arrays.asList((String[]) value);
-      if (value instanceof String) return Collections.singletonList((String) value);
+      if (value instanceof String[] values) return Arrays.asList( values);
+      if (value instanceof String values) return Collections.singletonList(values);
 
-    } catch (ReflectiveOperationException ignored) {
+    } catch (ReflectiveOperationException _) {
+      //ignored
     }
 
     return Collections.emptyList();
@@ -147,8 +150,8 @@ public class FieldAnnotationScanner {
       if (file.isDirectory()) {
         String sub = packageName.isEmpty() ? file.getName() : packageName + "." + file.getName();
         classes.addAll(findClassesInDirectory(file, sub));
-      } else if (file.getName().endsWith(".class") && !file.getName().contains("$")) {
-        String simpleName = file.getName().replace(".class", "");
+      } else if (file.getName().endsWith(DOT_CLASS) && !file.getName().contains("$")) {
+        String simpleName = file.getName().replace(DOT_CLASS, "");
         classes.add(packageName.isEmpty() ? simpleName : packageName + "." + simpleName);
       }
     }
