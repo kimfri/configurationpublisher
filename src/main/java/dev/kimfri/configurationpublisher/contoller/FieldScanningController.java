@@ -1,22 +1,20 @@
 package dev.kimfri.configurationpublisher.contoller;
 
+import dev.kimfri.Configuration;
 import dev.kimfri.Statistics;
 import dev.kimfri.configurationpublisher.dto.AnnotationResultDto;
 import dev.kimfri.configurationpublisher.service.FieldScanningService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.lang.annotation.Annotation;
 import java.util.List;
 
 @CrossOrigin
 @RestController
-//@RequestMapping("/annotation")
-@RequestMapping("/")
+@RequestMapping("/annotation")
 public class FieldScanningController {
 
   private final FieldScanningService fieldScanningService;
@@ -25,23 +23,15 @@ public class FieldScanningController {
     this.fieldScanningService = fieldScanningService;
   }
 
-  @GetMapping("/")
-  public ResponseEntity<List<AnnotationResultDto>> getAll(
-      @RequestHeader("X-Annotation-Name") String annotationName) {
-    try {
-      Class<?> clazz = Class.forName(annotationName);
+  @GetMapping("/statistics")
+  public ResponseEntity<List<AnnotationResultDto>> getAllStatistics() {
+    List<AnnotationResultDto> results = fieldScanningService.getAllByAnnotation(Statistics.class);
+    return ResponseEntity.ok(results);
+  }
 
-      if (!clazz.isAnnotation()) {
-        return ResponseEntity.badRequest().build();
-      }
-
-      Class<? extends Annotation> annotationClass =
-          (Class<? extends Annotation>) clazz;
-
-      return ResponseEntity.ok(fieldScanningService.getAllByAnnotation(annotationClass));
-
-    } catch (ClassNotFoundException e) {
-      return ResponseEntity.notFound().build();
-    }
+  @GetMapping("/configuration")
+  public ResponseEntity<List<AnnotationResultDto>> getAllConfigurations() {
+    List<AnnotationResultDto> results = fieldScanningService.getAllByAnnotation(Configuration.class);
+    return ResponseEntity.ok(results);
   }
 }
