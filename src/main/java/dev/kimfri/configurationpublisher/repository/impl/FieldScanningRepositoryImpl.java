@@ -20,7 +20,7 @@ public class FieldScanningRepositoryImpl implements FieldScanningRepository {
   @Override
   public List<AnnotationResult> getAllByAnnotation(Class<? extends Annotation> annotationClass) {
     try {
-      return fieldAnnotationScanner.scan(annotationClass, "");
+      return fieldAnnotationScanner.scan(annotationClass, "dev.kimfri");
     } catch (Exception e) {
       throw new RuntimeException("Failed to scan classpath for annotations", e);
     }
